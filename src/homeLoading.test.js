@@ -19,7 +19,7 @@ function mockResources({ image = 'ready', fonts = 'ready', decodeFails = false }
   return { decoded, requests, restore() { globalThis.Image = originalImage; globalThis.document = originalDocument; } };
 }
 
-test('cached home images are decoded; only supplied images and four home font faces are awaited', async () => {
+test('cached home images are decoded; supplied images and all portfolio font weights are awaited', async () => {
   const mock = mockResources();
   try {
     const progress = [];
@@ -27,7 +27,7 @@ test('cached home images are decoded; only supplied images and four home font fa
     assert.equal(result.reason, 'ready');
     assert.equal(mock.decoded.length, 2);
     assert.deepEqual(mock.requests, ['background', 'computer']);
-    assert.equal(result.total, 6);
+    assert.equal(result.total, 8);
     assert.equal(progress.at(-1), 1);
     assert.ok(progress.every((value, index) => index === 0 || value >= progress[index - 1]));
   } finally { mock.restore(); }
@@ -38,8 +38,8 @@ test('failed assets do not falsely report 100% and still let the visitor enter',
   try {
     const result = await loadHomeResources(['failed-image'], { onProgress() {} });
     assert.equal(result.reason, 'degraded');
-    assert.equal(result.ready, 4);
-    assert.equal(result.total, 5);
+    assert.equal(result.ready, 6);
+    assert.equal(result.total, 7);
   } finally { mock.restore(); }
 });
 

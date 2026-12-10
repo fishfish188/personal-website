@@ -510,6 +510,11 @@ main {
   white-space: normal;
 }
 
+.about-detail-section > .text-layer[style*="font-size: 28px"],
+html[data-language="zh"] .about-detail-section.education > .text-layer {
+  white-space: nowrap;
+}
+
 .about-frame-detail h3 {
   margin: 35px 0 12px;
   font-size: 31px;
@@ -901,6 +906,7 @@ button {
   font-weight: 700;
   line-height: 103px;
   text-align: center;
+  white-space: nowrap;
 }
 
 .left-navigation {
@@ -1157,6 +1163,7 @@ html[data-language="en"] .frame-shell .skill > .text-layer[style*="font-size: 18
   left: 0;
   top: 0;
   width: 84px;
+  white-space: nowrap;
 }
 
 .click-hint.arrow3 span {
@@ -1182,6 +1189,7 @@ html[data-language="en"] .frame-shell .skill > .text-layer[style*="font-size: 18
   font-weight: 300;
   line-height: 14px;
   text-align: center;
+  white-space: nowrap;
 }
 
 .update-text {
@@ -2077,6 +2085,7 @@ html[data-language="en"] .frame-shell .skill > .text-layer[style*="font-size: 18
   font-size: 16px;
   font-weight: 600;
   line-height: 16px;
+  white-space: nowrap;
 }
 
 .brand-d-description {

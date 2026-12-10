@@ -222,9 +222,9 @@ const assets = {
   posterCitywalk: `${CDN}/citywalk.jpg`,
   posterCoffee: `${CDN}/coffee.jpg`,
   posterDonatebook: `${CDN}/donatebook.jpg`,
-  posterFishing: `${CDN}/fishing.jpg`,
-  posterFoodmap: `${CDN}/foodmap.jpg`,
-  posterMusic: `${CDN}/music.jpg`,
+  posterFishing: `${CDN}/fishing.webp`,
+  posterFoodmap: `${CDN}/foodmap.webp`,
+  posterMusic: `${CDN}/music.webp`,
   watermelonGif: `${CDN}/watermelon.webp`,
   colaGif: `${CDN}/cola.webp`,
   chairGif: `${CDN}/chair.webp`,
@@ -1350,14 +1350,13 @@ function PainPointTwoPaper(props) {
 
 function AiOperationProjectCanvas({ onPreview }) {
   const demoScale = 236 / demoResources.ai.width;
-  const [demoLoaded, setDemoLoaded] = useState(false);
   return (
     <ModalCanvas>
       <ModalImage name="ai-computer" src={assets.aiComputer} style={{ left: -146, top: -226, width: 385, height: 412 }} />
       <ModalImage name="notebook" src={assets.notebook} style={{ left: -85, top: 541, width: 300, height: 203 }} />
       <div className="modal-layer vibe-coding" data-layer="vibe-coding">
         <div className="modal-layer interest-demo-screen" data-layer="html" style={{ left: 214, top: 100, width: 236, height: 513, overflow: 'hidden', zIndex: 1 }}>
-          <iframe className="interest-demo-preview" src={demoResources.ai.src} title="兴趣探索 Demo" onLoad={() => setDemoLoaded(true)} style={{ display: 'block', width: demoResources.ai.width, height: 513 / demoScale, border: 0, transform: `scale(${demoScale})`, transformOrigin: 'top left', opacity: demoLoaded ? 1 : 0 }} />
+          <iframe className="interest-demo-preview" src={demoResources.ai.src} title="兴趣探索 Demo" style={{ display: 'block', width: demoResources.ai.width, height: 513 / demoScale, border: 0, transform: `scale(${demoScale})`, transformOrigin: 'top left' }} />
         </div>
         <ModalImage name="iphone" src={assets.iphone2} style={{ left: 190, top: 79, width: 284, height: 560, zIndex: 2, pointerEvents: 'none' }} />
         <div className="modal-layer paper-deck" data-layer="paper-deck">

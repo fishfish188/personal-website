@@ -1,5 +1,7 @@
 const homeFonts = [
   ['700 95px Baloo2', 'welcome My Channel YUYIMIAO'],
+  ['300 16px JiangChengYuanTi', '点击探索更多继续滚动查看'],
+  ['400 16px JiangChengYuanTi', '个人简介教育经历技能软件'],
   ['500 16px JiangChengYuanTi', '关于我个人探索联系我 AI/运营 UX/UI'],
   ['600 28px JiangChengYuanTi', '下载简历联系我'],
   ['700 16px JiangChengYuanTi', '首页中 EN'],
