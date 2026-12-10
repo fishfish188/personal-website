@@ -1,12 +1,26 @@
 export const primaryResourceStages = [
   { name: 'about', at: 0, selector: '.about-tail-temporary-content' },
   { name: 'ai', at: 600, selector: '.about-ai-object-layer, .image-button, .arrow2' },
-  { name: 'ux', at: 2600, selector: '.ux-explore-project, .click-hint, .browser-window-frame' },
+  { name: 'ux', at: 2600, selector: '.ux-explore-project, .click-hint' },
+  { name: 'explore', at: 3700, selector: '.browser-window-frame' },
   { name: 'contact', at: 4700, selector: '.contact-card' },
 ];
 
 export function stagesToPreload(distance) {
   return primaryResourceStages.filter((stage) => distance >= stage.at).reverse();
+}
+
+// Finish each small batch before requesting the next one. Active requests can
+// finish warming the cache after cancellation, but no later batch is started.
+export function startBatchedPreload(sources, load, batchSize = 2) {
+  let cancelled = false;
+  const unique = [...new Set(sources.filter(Boolean))];
+  const promise = (async () => {
+    for (let index = 0; index < unique.length && !cancelled; index += batchSize) {
+      await Promise.allSettled(unique.slice(index, index + batchSize).map((src) => Promise.resolve().then(() => load(src))));
+    }
+  })();
+  return { promise, cancel() { cancelled = true; } };
 }
 
 export const demoResources = {

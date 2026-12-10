@@ -8,7 +8,9 @@ import resumePdf from './resume-operations.pdf';
 import PaperStack from './PaperStack';
 import ProjectImagePreview from './ProjectImagePreview';
 import LoadingScreen from './LoadingScreen';
-import { createDemoPreloader, createImagePreloader, demoResources, primaryResourceStages, stagesToPreload } from './resourcePreloading';
+import PosterVideo from './PosterVideo';
+import { posterMedia, preloadPosterVideo } from './posterMedia';
+import { createDemoPreloader, createImagePreloader, demoResources, primaryResourceStages, stagesToPreload, startBatchedPreload } from './resourcePreloading';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -225,11 +227,6 @@ const assets = {
   posterFishing: `${CDN}/fishing.webp`,
   posterFoodmap: `${CDN}/foodmap.webp`,
   posterMusic: `${CDN}/music.webp`,
-  watermelonGif: `${CDN}/watermelon.webp`,
-  colaGif: `${CDN}/cola.webp`,
-  chairGif: `${CDN}/chair.webp`,
-  flowerGif: `${CDN}/flower.webp`,
-  cityFoodGif: `${CDN}/city-food.webp`,
   arrow4: `${CDN}/arrow4.svg`,
   arrow5: `${CDN}/arrow5.svg`,
   arrow6: `${CDN}/arrow6.svg`,
@@ -265,6 +262,32 @@ const preloadProject = (name) => {
 };
 const projectIntent = (name) => ({ onPointerEnter: () => preloadProject(name), onFocus: () => preloadProject(name) });
 
+const posterPageResources = [
+  assets.posterTopBg,
+  ...Object.values(posterMedia).map((media) => media.poster),
+  ...Object.values(posterMedia).map((media) => media.src),
+];
+const preloadImage = (src) => imagePreloader.preload([src]);
+const preloadPosterResources = () => startBatchedPreload(posterPageResources,
+  (src) => src.endsWith('.mp4') ? preloadPosterVideo(src) : preloadImage(src));
+const exploreEntryResources = [assets.xhsTopBg, assets.xhsPrompt11, ...projectEntryImages.photography, assets.xhsNote1, assets.xhsNote2, assets.xhsNote3];
+const requestedNextGroups = new Set();
+
+function preloadNextGroup(name, root) {
+  if (requestedNextGroups.has(name)) return;
+  requestedNextGroups.add(name);
+  const next = { ai: 'ux', ux: 'explore' }[name];
+  const selector = primaryResourceStages.find((stage) => stage.name === next)?.selector;
+  const images = selector ? [...root.querySelectorAll(selector)].flatMap((element) => [...element.querySelectorAll('img')]) : [];
+  const details = name === 'ai'
+    ? [assets.uxNourishTopBg, assets.uxIconPolicy, assets.uxIconTrend, assets.uxIconOlder]
+    : name === 'ux' || name === 'explore'
+      ? exploreEntryResources
+      : [];
+  startBatchedPreload([...images.map((image) => image.dataset.resourceSrc), ...details], preloadImage);
+}
+
+
 function preloadPrimaryGroup(name, root = document.querySelector('.about-ai-transition-stage'), priority = false) {
   const group = primaryResourceStages.find((stage) => stage.name === name);
   if (!root || !group) return;
@@ -272,7 +295,7 @@ function preloadPrimaryGroup(name, root = document.querySelector('.about-ai-tran
     .flatMap((element) => element.matches('img') ? [element] : [...element.querySelectorAll('img')]);
   const sources = images.map((image) => image.dataset.resourceSrc).filter(Boolean);
   if (name === 'about') sources.push(assets.peopleMotion);
-  imagePreloader.preload(sources, { priority });
+  imagePreloader.preload(sources, { priority }).then(() => preloadNextGroup(name, root));
   if (name === 'ai') {
     demoPreloader.preload(demoResources.ai);
     preloadLotteryDemo();
@@ -280,7 +303,7 @@ function preloadPrimaryGroup(name, root = document.querySelector('.about-ai-tran
 }
 
 function preloadNavigationTarget(id) {
-  const group = { about: 'about', 'about-ai': 'ai', 'ai-ux': 'ux', explore: 'ux', 'explore-contact': 'contact' }[id];
+  const group = { about: 'about', 'about-ai': 'ai', 'ai-ux': 'ux', explore: 'explore', 'explore-contact': 'contact' }[id];
   if (group) preloadPrimaryGroup(group, undefined, true);
 }
 
@@ -1524,10 +1547,6 @@ function PosterPlaceholder({ name, left, top, width = 235, height = 313 }) {
   return <div className="poster-placeholder" data-layer={name} style={{ left, top, width, height }} />;
 }
 
-function SynchronizedPosterGif({ name, src, left, top }) {
-  return <PosterImage name={name} src={src} className="poster-gif" left={left} top={top} width={235} height={313} />;
-}
-
 function PosterStepFrame({ left, top, width, height, titleWidth, titleLeft, titleTop, textLeft, textTop, textWidth, title }) {
   return (
     <>
@@ -1539,6 +1558,10 @@ function PosterStepFrame({ left, top, width, height, titleWidth, titleLeft, titl
 }
 
 function PosterOperationPage({ onClose }) {
+  useEffect(() => {
+    const task = preloadPosterResources();
+    return () => task.cancel();
+  }, []);
   const scale = useCanvasScale();
   const totalHeight = 3646;
 
@@ -1581,9 +1604,9 @@ function PosterOperationPage({ onClose }) {
             <BrandText name="老式夏天系列" className="poster-memory-series" style={{ left: 349, top: 1237 }}>
               ——“老式夏天”系列
             </BrandText>
-            <SynchronizedPosterGif name="watermelon-gif" src={assets.watermelonGif} left={506} top={940} />
-            <SynchronizedPosterGif name="cola-gif" src={assets.colaGif} left={745} top={940} />
-            <SynchronizedPosterGif name="chair-gif" src={assets.chairGif} left={985} top={940} />
+            <PosterVideo name="watermelon-gif" media={posterMedia['watermelon']} left={506} top={940} />
+            <PosterVideo name="cola-gif" media={posterMedia['cola']} left={745} top={940} />
+            <PosterVideo name="chair-gif" media={posterMedia['chair']} left={985} top={940} />
 
             <PosterSectionHeading title="互动H5—摇奖机" top={1324} />
             <BrandText name="营销运用" className="poster-copy poster-description" style={{ left: 288, top: 1324 }}>
@@ -1631,8 +1654,8 @@ function PosterOperationPage({ onClose }) {
             <PosterImage name="flower1" src={assets.posterFlower1} left={347} top={2081} width={161} height={194} />
             <PosterImage name="flower2" src={assets.posterFlower2} left={471.19} top={2167} width={51.42} height={108} />
             <PosterImage name="arrow5" src={assets.arrow5} left={507.5} top={2135} width={37} height={81} />
-            <SynchronizedPosterGif name="flower-gif" src={assets.flowerGif} left={746} top={2073} />
-            <SynchronizedPosterGif name="city-food-gif" src={assets.cityFoodGif} left={985} top={2073} />
+            <PosterVideo name="flower-gif" media={posterMedia['flower']} left={746} top={2073} />
+            <PosterVideo name="city-food-gif" media={posterMedia['city-food']} left={985} top={2073} />
 
             <PosterSectionHeading title="其他主题衍生" top={2458} />
             <PosterImage name="donatebook" src={assets.posterDonatebook} left={60} top={2502} width={378} height={504} />
@@ -1667,6 +1690,14 @@ function BrandSectionHeading({ number, title, top, titleTop = top + 68, numberLe
 }
 
 function BrandOperationPage({ onClose }) {
+  useEffect(() => {
+    let cancelled = false;
+    let task;
+    imagePreloader.preload([assets.beautyTopBg]).then(() => {
+      if (!cancelled) task = preloadPosterResources();
+    });
+    return () => { cancelled = true; task?.cancel(); };
+  }, []);
   const scale = useCanvasScale();
   const totalHeight = 10915;
 
@@ -2335,7 +2366,7 @@ function WaterfallColumn({ column, trackRef }) {
                 key={`${copy}-${imageName}`}
                 style={{ top: column.cards.slice(0, index).reduce((sum, [cardHeight]) => sum + cardHeight + 10, 0) + copy * column.loopHeight, height }}
               >
-                <img src={assets[imageName]} alt="" draggable="false" style={{ width: 143, height: imageHeight }} />
+                <ResourceImage src={assets[imageName]} alt="" draggable="false" style={{ width: 143, height: imageHeight }} />
               </div>
             ))}
           </React.Fragment>
@@ -2346,6 +2377,11 @@ function WaterfallColumn({ column, trackRef }) {
 }
 
 function ExploreWaterfallPage({ onClose }) {
+  useEffect(() => {
+    const sources = waterfallColumns.flatMap((column) => column.cards.map(([, , imageName]) => assets[imageName]));
+    const task = startBatchedPreload(sources, preloadImage);
+    return () => task.cancel();
+  }, []);
   const scale = useCanvasScale();
   const totalHeight = 717;
   const frameRef = useRef(null);
@@ -2399,6 +2435,7 @@ function ExploreWaterfallPage({ onClose }) {
   }, []);
 
   return (
+    <StagedResourcesContext.Provider value={imagePreloader}>
     <section className="spa-project-page explore-waterfall-page" data-frame="个人探索2-2" aria-label="个人探索2-2">
       <ProjectCloseButton onClose={onClose} />
       <div className="brand-page-scroll personal-waterfall-scroll">
@@ -2409,6 +2446,7 @@ function ExploreWaterfallPage({ onClose }) {
         </div>
       </div>
     </section>
+    </StagedResourcesContext.Provider>
   );
 }
 
@@ -2573,6 +2611,14 @@ function UxStepHeading({ children }) {
 }
 
 function UxUiSecondPage({ onClose }) {
+  useEffect(() => {
+    let cancelled = false;
+    let task;
+    imagePreloader.preload([assets.uxNourishTopBg]).then(() => {
+      if (!cancelled) task = startBatchedPreload(exploreEntryResources, preloadImage);
+    });
+    return () => { cancelled = true; task?.cancel(); };
+  }, []);
   const scale = useCanvasScale();
   const totalHeight = 9430;
   const backgroundCards = [
